@@ -1,0 +1,6 @@
+streamlit
+langchain-groq
+langchain-core
+pandas
+openpyxl
+python-dotenv
