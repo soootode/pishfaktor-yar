@@ -51,6 +51,8 @@ span[data-testid="stIconMaterial"], .material-symbols-rounded, .material-icons {
 div[data-testid="stButton"] button { width: 100%; border-radius: 8px; font-weight: 700; }
 header[data-testid="stHeader"] { direction: ltr; flex-direction: row-reverse; }
 [data-testid="stToolbar"], [data-testid="stAppToolbar"] { right: auto !important; left: 0.75rem !important; }
+section[data-testid="stFileUploaderDropzone"] { height: 5rem !important; min-height: 5rem !important; padding-top: 0 !important; padding-bottom: 0 !important; align-items: center !important; box-sizing: border-box; }
+div[data-testid="stDownloadButton"] button { height: 5rem !important; min-height: 5rem !important; width: 100%; box-sizing: border-box; }
 .stApp, section[data-testid="stSidebar"] { direction: rtl; text-align: right; }
 div[data-testid="stDataFrame"], div[data-testid="stDataEditor"] { direction: ltr; }
 div[data-testid="stMetric"] { text-align: right; }
