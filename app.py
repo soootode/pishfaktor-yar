@@ -1,4 +1,5 @@
 import html
+import io
 import json
 import os
 import re
@@ -52,7 +53,7 @@ div[data-testid="stButton"] button { width: 100%; border-radius: 8px; font-weigh
 header[data-testid="stHeader"] { direction: ltr; flex-direction: row-reverse; }
 [data-testid="stToolbar"], [data-testid="stAppToolbar"] { right: auto !important; left: 0.75rem !important; }
 section[data-testid="stFileUploaderDropzone"] { height: 5rem !important; min-height: 5rem !important; padding-top: 0 !important; padding-bottom: 0 !important; align-items: center !important; box-sizing: border-box; }
-div[data-testid="stDownloadButton"] button { height: 5rem !important; min-height: 5rem !important; width: 100%; box-sizing: border-box; }
+div[data-testid="stExpander"] div[data-testid="stDownloadButton"] button { height: 5rem !important; min-height: 5rem !important; width: 100%; box-sizing: border-box; }
 .stApp, section[data-testid="stSidebar"] { direction: rtl; text-align: right; }
 div[data-testid="stDataFrame"], div[data-testid="stDataEditor"] { direction: ltr; }
 div[data-testid="stMetric"] { text-align: right; }
@@ -220,20 +221,65 @@ def build_invoice_html(df: pd.DataFrame, shop: str, customer: str, inv_date: str
 <html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>پیش‌فاکتور</title>
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700&display=swap" rel="stylesheet">
 <style>
-body{{font-family:'Vazirmatn',Tahoma,sans-serif;margin:32px;color:#222}}
+body{{font-family:'Vazirmatn',Tahoma,sans-serif;margin:32px;color:#222;background:#fff}}
 .box{{max-width:820px;margin:auto;border:1px solid #ccc;padding:28px;border-radius:8px}}
 h1{{text-align:center;margin:0 0 4px}} .meta{{display:flex;justify-content:space-between;margin:18px 0}}
 table{{width:100%;border-collapse:collapse}} th,td{{border:1px solid #bbb;padding:8px;text-align:center}}
 th{{background:#f0f0f0}} td.r{{text-align:right}}
 .total{{margin-top:16px;text-align:left;font-size:1.2em;font-weight:700}}
-@media print{{body{{margin:0}}.box{{border:none}}}}
+@media print{{body{{margin:0}}.box{{border:none}}.no-print{{display:none}}}}
 </style></head><body><div class="box">
+<div class="no-print" style="text-align:center;margin-bottom:12px"><button onclick="window.print()" style="font-family:inherit;padding:6px 16px;cursor:pointer">🖨️ چاپ / ذخیره PDF</button></div>
 <h1>پیش‌فاکتور</h1><div style="text-align:center">{e(shop)}</div>
 <div class="meta"><div>مشتری: {e(customer)}</div><div>تاریخ: {e(inv_date)}</div></div>
 <table><thead><tr><th>ردیف</th><th>شرح کالا</th><th>واحد</th><th>تعداد</th><th>قیمت واحد (تومان)</th><th>جمع (تومان)</th></tr></thead>
 <tbody>{rows}</tbody></table>
 <div class="total">مبلغ قابل پرداخت: {e(fmt(total))} تومان</div>
 </div></body></html>"""
+
+
+def build_invoice_xlsx(df: pd.DataFrame, shop: str, customer: str, inv_date: str, total: float) -> bytes:
+    from openpyxl import Workbook
+    from openpyxl.styles import Alignment, Font
+
+    def put(ws, ref, value):
+        c = ws[ref]
+        c.value = value
+        if isinstance(value, str) and value[:1] in "=+-@":
+            c.data_type = "s"  # جلوگیری از اجرای فرمول
+        return c
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "پیش‌فاکتور"
+    ws.sheet_view.rightToLeft = True
+    put(ws, "A1", f"پیش‌فاکتور - {shop}").font = Font(bold=True, size=14)
+    put(ws, "A2", f"مشتری: {customer}")
+    put(ws, "A3", f"تاریخ: {inv_date}")
+    heads = ["ردیف", "شرح کالا", "واحد", "تعداد", "قیمت واحد (تومان)", "جمع (تومان)"]
+    for j, h in enumerate(heads, 1):
+        c = ws.cell(row=5, column=j, value=h)
+        c.font = Font(bold=True)
+        c.alignment = Alignment(horizontal="center")
+    r = 6
+    for i, (_, row) in enumerate(df.iterrows(), 1):
+        vals = [i, row[COL_NAME], row[COL_UNIT], float(row[COL_QTY]), float(row[COL_PRICE]), float(row["جمع"])]
+        for j, v in enumerate(vals, 1):
+            c = ws.cell(row=r, column=j, value=v)
+            if isinstance(v, str) and v[:1] in "=+-@":
+                c.data_type = "s"
+            if j >= 4:
+                c.number_format = "#,##0"
+        r += 1
+    ws.cell(row=r + 1, column=5, value="مبلغ قابل پرداخت").font = Font(bold=True)
+    t = ws.cell(row=r + 1, column=6, value=float(total))
+    t.font = Font(bold=True)
+    t.number_format = "#,##0"
+    for col, w in zip("ABCDEF", [8, 38, 10, 10, 20, 20]):
+        ws.column_dimensions[col].width = w
+    buf = io.BytesIO()
+    wb.save(buf)
+    return buf.getvalue()
 
 
 # ---------- صفحه اصلی ----------
@@ -320,15 +366,29 @@ if st.session_state.table is not None:
     )
     final_df = clean_df(edited_df)
     total = float(final_df["جمع"].sum())
-    st.metric("جمع کل پیش‌فاکتور (تومان)", fmt(total))
-
     invoice = build_invoice_html(final_df, shop_name, customer_name, inv_date, total)
-    st.download_button(
-        "⬇️ دانلود پیش‌فاکتور (HTML)",
-        invoice.encode("utf-8"),
-        "proforma.html",
-        "text/html",
-        disabled=final_df.empty,
-    )
+    xlsx_bytes = build_invoice_xlsx(final_df, shop_name, customer_name, inv_date, total)
+
     with st.expander("پیش‌نمایش پیش‌فاکتور"):
         components.html(invoice, height=600, scrolling=True)
+
+    btn_col, total_col = st.columns([2, 1], vertical_alignment="center")
+    with btn_col:
+        d1, d2 = st.columns(2)
+        d1.download_button(
+            "⬇️ دانلود HTML (پرینت/PDF)",
+            invoice.encode("utf-8"),
+            "proforma.html",
+            "text/html",
+            disabled=final_df.empty,
+            use_container_width=True,
+        )
+        d2.download_button(
+            "📊 دانلود Excel",
+            xlsx_bytes,
+            "proforma.xlsx",
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            disabled=final_df.empty,
+            use_container_width=True,
+        )
+    total_col.metric("جمع کل پیش‌فاکتور (تومان)", fmt(total))
