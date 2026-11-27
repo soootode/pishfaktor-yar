@@ -243,15 +243,16 @@ st.markdown(
 )
 
 with st.expander("📦 لیست قیمت (آپلود فایل یا کاتالوگ پیش‌فرض)"):
-    up_col, info_col = st.columns([2, 1])
+    up_col, info_col = st.columns([3, 1], vertical_alignment="bottom")
     uploaded = up_col.file_uploader("آپلود فایل Excel یا CSV", type=["xlsx", "csv"])
     info_col.download_button(
         "دانلود فایل نمونه لیست قیمت (CSV)",
         DEFAULT_CATALOG.to_csv(index=False).encode("utf-8-sig"),
         "price_list_sample.csv",
         "text/csv",
+        use_container_width=True,
     )
-    info_col.caption("ستون‌های لازم: name, unit, price (و id اختیاری)")
+    st.caption("ستون‌های لازم: name, unit, price (و id اختیاری)")
     try:
         catalog = load_catalog(uploaded)
     except Exception as exc:
