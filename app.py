@@ -49,6 +49,8 @@ span[data-testid="stIconMaterial"], .material-symbols-rounded, .material-icons {
     font-family: 'Material Symbols Rounded' !important;
 }
 div[data-testid="stButton"] button { width: 100%; border-radius: 8px; font-weight: 700; }
+header[data-testid="stHeader"] { direction: ltr; flex-direction: row-reverse; }
+[data-testid="stToolbar"], [data-testid="stAppToolbar"] { right: auto !important; left: 0.75rem !important; }
 .stApp, section[data-testid="stSidebar"] { direction: rtl; text-align: right; }
 div[data-testid="stDataFrame"], div[data-testid="stDataEditor"] { direction: ltr; }
 div[data-testid="stMetric"] { text-align: right; }
@@ -232,32 +234,31 @@ th{{background:#f0f0f0}} td.r{{text-align:right}}
 </div></body></html>"""
 
 
-# ---------- سایدبار ----------
-with st.sidebar:
-    st.header("📦 لیست قیمت")
-    uploaded = st.file_uploader("آپلود فایل Excel یا CSV", type=["xlsx", "csv"])
-    sample_csv = DEFAULT_CATALOG.to_csv(index=False).encode("utf-8-sig")
-    st.download_button("دانلود فایل نمونه لیست قیمت (CSV)", sample_csv, "price_list_sample.csv", "text/csv")
-    st.caption("ستون‌های لازم: name, unit, price (و id اختیاری)")
-
-try:
-    catalog = load_catalog(uploaded)
-except Exception as exc:
-    st.sidebar.error(f"خطا در خواندن فایل: {exc}")
-    catalog = DEFAULT_CATALOG.copy()
-    st.sidebar.info("کاتالوگ پیش‌فرض استفاده می‌شود.")
-
-with st.sidebar:
-    with st.expander(f"مشاهده کاتالوگ ({len(catalog)} کالا)"):
-        st.dataframe(catalog, hide_index=True, use_container_width=True)
-
 # ---------- صفحه اصلی ----------
 st.markdown(
-    "<h1 style='text-align:right; direction:rtl; padding-bottom:0;'>🧾 پیش‌فاکتوریار هوشمند</h1>"
-    "<p style='text-align:right; direction:rtl; color:#a1a1aa; font-size:0.95rem; margin-bottom:24px;'>"
+    "<h1 style='text-align:right; direction:rtl; font-size:1.9rem; line-height:1.5; padding:0; margin:0;'>🧾 پیش‌فاکتوریار هوشمند</h1>"
+    "<p style='text-align:right; direction:rtl; color:#a1a1aa; font-size:0.9rem; margin:4px 0 16px;'>"
     "پیام مشتری را وارد کنید؛ پیش‌فاکتور دقیق بر اساس لیست قیمت شما ساخته می‌شود.</p>",
     unsafe_allow_html=True,
 )
+
+with st.expander("📦 لیست قیمت (آپلود فایل یا کاتالوگ پیش‌فرض)"):
+    up_col, info_col = st.columns([2, 1])
+    uploaded = up_col.file_uploader("آپلود فایل Excel یا CSV", type=["xlsx", "csv"])
+    info_col.download_button(
+        "دانلود فایل نمونه لیست قیمت (CSV)",
+        DEFAULT_CATALOG.to_csv(index=False).encode("utf-8-sig"),
+        "price_list_sample.csv",
+        "text/csv",
+    )
+    info_col.caption("ستون‌های لازم: name, unit, price (و id اختیاری)")
+    try:
+        catalog = load_catalog(uploaded)
+    except Exception as exc:
+        st.error(f"خطا در خواندن فایل: {exc}")
+        catalog = DEFAULT_CATALOG.copy()
+    st.caption(f"تعداد کالاها: {len(catalog)}")
+    st.dataframe(catalog, hide_index=True, use_container_width=True)
 
 c1, c2, c3 = st.columns(3)
 shop_name = c1.text_input("نام فروشگاه", "فروشگاه ابزار نمونه")
@@ -300,11 +301,12 @@ if st.session_state.table is not None:
     if st.session_state.table.empty:
         st.info("هیچ کالای منطبقی پیدا نشد؛ می‌توانید ردیف‌ها را دستی اضافه کنید.")
 
-    st.subheader("✏️ بررسی و ویرایش")
+    st.markdown("<h3 style='text-align:right; direction:rtl; font-size:1.3rem;'>✏️ بررسی و ویرایش</h3>", unsafe_allow_html=True)
     edited_df = st.data_editor(
         st.session_state.table,
         num_rows="dynamic",
         use_container_width=True,
+        column_order=[COL_PRICE, COL_QTY, COL_UNIT, COL_NAME],
         key=f"editor_{st.session_state.editor_ver}",
         column_config={
             COL_NAME: st.column_config.TextColumn(COL_NAME),
