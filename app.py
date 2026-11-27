@@ -42,7 +42,13 @@ SAMPLE_MESSAGE = (
 CSS = """
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;600;700&display=swap');
-html, body, .stApp, .stApp * :not(code):not(pre) { font-family: 'Vazirmatn', sans-serif; }
+html, body, .stApp, .stApp *:not(code):not(pre):not([data-testid="stIconMaterial"]):not(.material-symbols-rounded) {
+    font-family: 'Vazirmatn', sans-serif;
+}
+span[data-testid="stIconMaterial"], .material-symbols-rounded, .material-icons {
+    font-family: 'Material Symbols Rounded' !important;
+}
+div[data-testid="stButton"] button { width: 100%; border-radius: 8px; font-weight: 700; }
 .stApp, section[data-testid="stSidebar"] { direction: rtl; text-align: right; }
 div[data-testid="stDataFrame"], div[data-testid="stDataEditor"] { direction: ltr; }
 div[data-testid="stMetric"] { text-align: right; }
@@ -261,7 +267,7 @@ if "table" not in st.session_state:
     st.session_state.unmatched = []
     st.session_state.editor_ver = 0
 
-if st.button("استخراج پیش‌فاکتور", type="primary"):
+if st.button("استخراج پیش‌فاکتور", type="primary", use_container_width=True):
     if not message.strip():
         st.warning("لطفاً پیام مشتری را وارد کنید.")
     else:
