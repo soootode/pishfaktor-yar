@@ -252,8 +252,12 @@ with st.sidebar:
         st.dataframe(catalog, hide_index=True, use_container_width=True)
 
 # ---------- صفحه اصلی ----------
-st.title("🧾 پیش‌فاکتوریار هوشمند")
-st.caption("پیام مشتری را وارد کنید؛ پیش‌فاکتور دقیق بر اساس لیست قیمت شما ساخته می‌شود.")
+st.markdown(
+    "<h1 style='text-align:right; direction:rtl; padding-bottom:0;'>🧾 پیش‌فاکتوریار هوشمند</h1>"
+    "<p style='text-align:right; direction:rtl; color:#a1a1aa; font-size:0.95rem; margin-bottom:24px;'>"
+    "پیام مشتری را وارد کنید؛ پیش‌فاکتور دقیق بر اساس لیست قیمت شما ساخته می‌شود.</p>",
+    unsafe_allow_html=True,
+)
 
 c1, c2, c3 = st.columns(3)
 shop_name = c1.text_input("نام فروشگاه", "فروشگاه ابزار نمونه")
